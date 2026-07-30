@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-electron/
+vendor/code-oss/
+.openforge-tools/
+.vite/
+src-tauri/target/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example

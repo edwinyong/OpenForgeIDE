@@ -1,0 +1,52 @@
+{
+  "name": "openforge-ide",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "start": "npm run tauri:dev",
+    "dev": "vite --config vite.config.ts",
+    "build": "tsc -b && vite build --config vite.config.ts",
+    "electron:compile": "tsc -p tsconfig.electron.json",
+    "electron:dev": "node scripts/electron-dev.mjs",
+    "electron:build": "npm run build && node scripts/cargo.mjs build --manifest-path src-tauri/Cargo.toml --bin openforge-sidecar --release --no-default-features",
+    "codeoss:preflight": "node scripts/code-oss.mjs Preflight",
+    "codeoss:bootstrap": "node scripts/code-oss.mjs Bootstrap",
+    "codeoss:configure": "node scripts/code-oss.mjs Configure",
+    "codeoss:build": "node scripts/code-oss.mjs Build",
+    "codeoss:smoke": "node scripts/code-oss.mjs Smoke",
+    "codeoss:debuggers": "node scripts/code-oss.mjs Debuggers",
+    "codeoss:extensions": "node scripts/code-oss.mjs ListExtensions",
+    "codeoss:dev": "node scripts/code-oss.mjs Dev",
+    "smoke:agent": "node scripts/smoke-agent.mjs",
+    "sidecar:dev": "node scripts/cargo.mjs build --manifest-path src-tauri/Cargo.toml --bin openforge-sidecar --no-default-features",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build"
+  },
+  "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
+    "@tauri-apps/api": "^2.8.0",
+    "@tauri-apps/plugin-dialog": "^2.4.0",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/xterm": "^5.5.0",
+    "lucide-react": "^0.468.0",
+    "monaco-editor": "^0.52.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-markdown": "^9.0.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.8.0",
+    "@types/react": "^19.0.6",
+    "@types/react-dom": "^19.0.3",
+    "@vitejs/plugin-react": "^4.4.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "@types/node": "^22.10.2",
+    "concurrently": "^9.1.2",
+    "electron": "^35.0.0"
+  }
+}

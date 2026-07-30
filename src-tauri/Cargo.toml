@@ -1,0 +1,50 @@
+[package]
+name = "openforge-ide"
+default-run = "openforge-ide"
+version = "0.1.0"
+description = "Local-first AI IDE"
+authors = ["OpenForge contributors"]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[features]
+default = ["tauri-app"]
+tauri-app = []
+
+[lib]
+name = "openforge_ide_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+thiserror = "2"
+ignore = "0.4"
+regex = "1"
+git2 = "0.20"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+url = "2"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service"] }
+portable-pty = "0.9"
+uuid = { version = "1", features = ["v4"] }
+parking_lot = "0.12"
+tokio = { version = "1", features = ["process", "io-util", "sync", "time", "macros", "rt-multi-thread"] }
+rusqlite = { version = "0.32", features = ["bundled-full"] }
+sha2 = "0.10"
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+walkdir = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
