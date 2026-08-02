@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -45,6 +46,7 @@ request.messages.push(first, { role: "tool", tool_call_id: "read", content: JSON
 const second = await rpc("agent_completion", { request });
 if (second.tool_calls?.[0]?.function?.name !== "submit_changes") throw new Error("Agent did not submit changes after reading");
 const proposal = JSON.parse(second.tool_calls[0].function.arguments);
+proposal.changes[0].expectedHash = `sha256:${createHash("sha256").update(content).digest("hex")}`;
 const applied = await rpc("apply_workspace_changes", { root: workspace, changes: proposal.changes });
 if (readFileSync(join(workspace, "src", "main.ts"), "utf8") !== "export const value = 2;\n") throw new Error("Submitted edit was not applied");
 await rpc("restore_checkpoint", { root: workspace, checkpointId: applied.checkpointId });

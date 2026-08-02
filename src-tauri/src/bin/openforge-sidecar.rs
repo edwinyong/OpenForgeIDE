@@ -29,6 +29,13 @@ async fn main() {
 async fn dispatch(request: Request, terminals: &TerminalManager, output: &Output) -> Result<Value, String> {
     let p = request.params;
     match request.method.as_str() {
+        "protocol_info" => Ok(json!({
+            "protocolVersion": 1,
+            "product": "OpenForge",
+            "version": env!("CARGO_PKG_VERSION"),
+            "pid": std::process::id(),
+            "capabilities": ["chat", "agent", "workspaceRead", "workspaceEdits", "models", "providerSecrets", "index", "mcp", "checkpoints", "workspaceTrust"]
+        })),
         "open_workspace" => value(commands::open_workspace(string(&p, "root")?).await),
         "list_directory" => value(commands::list_directory(string(&p, "root")?, string(&p, "path")?).await),
         "read_text_file" => value(commands::read_text_file(string(&p, "root")?, string(&p, "path")?)),

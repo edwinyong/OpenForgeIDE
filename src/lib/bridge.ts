@@ -7,8 +7,13 @@ import { demoFiles, demoRoot, demoTree } from "./mockWorkspace";
 
 const isTauri = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 const isElectron = () => typeof window !== "undefined" && Boolean(window.openforge);
-const nativeInvoke = <T>(method: string, params: Record<string, unknown> = {}) =>
-  isElectron() ? window.openforge!.invoke<T>(method, params) : invoke<T>(method, params);
+const nativeInvoke = <T>(method: string, params: Record<string, unknown> = {}) => {
+  if (isElectron()) return window.openforge!.invoke<T>(method, params);
+  if (isTauri()) return invoke<T>(method, params);
+  return Promise.reject<T>(new Error("This action requires the OpenForge desktop runtime"));
+};
+const demoConversations: Conversation[] = [];
+const demoMessages = new Map<string, StoredMessage[]>();
 
 export async function chooseWorkspace(): Promise<string | null> {
   if (isElectron()) return window.openforge!.chooseWorkspace();
@@ -167,14 +172,53 @@ export const applyChanges = (root: string, changes: Array<{ path: string; expect
 export const applyWorkspaceChanges = (root: string, changes: WorkspaceChange[]) => nativeInvoke<AppliedChangeSet>("apply_workspace_changes", { root, changes });
 export const restoreCheckpoint = (root: string, checkpointId: string) => nativeInvoke<string[]>("restore_checkpoint", { root, checkpointId });
 export const listCheckpoints = (root: string) => nativeInvoke<string[]>("list_checkpoints", { root });
-export const createConversation = (workspaceRoot: string, title = "New chat") => nativeInvoke<Conversation>("create_conversation", { workspaceRoot, title });
-export const listConversations = (workspaceRoot: string) => nativeInvoke<Conversation[]>("list_conversations", { workspaceRoot });
-export const deleteConversation = (conversationId: string) => nativeInvoke<void>("delete_conversation", { conversationId });
-export const listMessages = (conversationId: string) => nativeInvoke<StoredMessage[]>("list_messages", { conversationId });
-export const saveMessage = (message: { conversationId: string; role: string; content: string; checkpointId?: string; embedding?: number[] }) => nativeInvoke<StoredMessage>("save_message", { message });
-export const markMessageReverted = (messageId: string) => nativeInvoke<void>("mark_message_reverted", { messageId });
-export const setMessageEmbedding = (messageId: string, embedding: number[]) => nativeInvoke<void>("set_message_embedding", { messageId, embedding });
-export const searchChatHistory = (workspaceRoot: string, query: string, embedding?: number[], limit = 12) => nativeInvoke<Array<{ messageId: string; conversationId: string; role: string; content: string; score: number }>>("search_history", { workspaceRoot, query, embedding, limit });
+export async function createConversation(workspaceRoot: string, title = "New chat"): Promise<Conversation> {
+  if (isTauri() || isElectron()) return nativeInvoke("create_conversation", { workspaceRoot, title });
+  const now = Date.now();
+  const conversation = { id: crypto.randomUUID(), workspaceRoot, title, createdAt: now, updatedAt: now };
+  demoConversations.unshift(conversation);
+  demoMessages.set(conversation.id, []);
+  return conversation;
+}
+export async function listConversations(workspaceRoot: string): Promise<Conversation[]> {
+  if (isTauri() || isElectron()) return nativeInvoke("list_conversations", { workspaceRoot });
+  return demoConversations.filter((conversation) => conversation.workspaceRoot === workspaceRoot);
+}
+export async function deleteConversation(conversationId: string): Promise<void> {
+  if (isTauri() || isElectron()) return nativeInvoke("delete_conversation", { conversationId });
+  const index = demoConversations.findIndex((conversation) => conversation.id === conversationId);
+  if (index >= 0) demoConversations.splice(index, 1);
+  demoMessages.delete(conversationId);
+}
+export async function listMessages(conversationId: string): Promise<StoredMessage[]> {
+  if (isTauri() || isElectron()) return nativeInvoke("list_messages", { conversationId });
+  return [...(demoMessages.get(conversationId) ?? [])];
+}
+export async function saveMessage(message: { conversationId: string; role: string; content: string; checkpointId?: string; embedding?: number[] }): Promise<StoredMessage> {
+  if (isTauri() || isElectron()) return nativeInvoke("save_message", { message });
+  const role: StoredMessage["role"] = message.role === "system" || message.role === "assistant" ? message.role : "user";
+  const stored: StoredMessage = { id: crypto.randomUUID(), conversationId: message.conversationId, role, content: message.content, createdAt: Date.now(), ...(message.checkpointId ? { checkpointId: message.checkpointId } : {}) };
+  demoMessages.set(message.conversationId, [...(demoMessages.get(message.conversationId) ?? []), stored]);
+  const conversation = demoConversations.find((item) => item.id === message.conversationId);
+  if (conversation) conversation.updatedAt = stored.createdAt;
+  return stored;
+}
+export async function markMessageReverted(messageId: string): Promise<void> {
+  if (isTauri() || isElectron()) return nativeInvoke("mark_message_reverted", { messageId });
+  for (const messages of demoMessages.values()) {
+    const message = messages.find((item) => item.id === messageId);
+    if (message) message.revertedAt = Date.now();
+  }
+}
+export async function setMessageEmbedding(messageId: string, embedding: number[]): Promise<void> {
+  if (isTauri() || isElectron()) return nativeInvoke("set_message_embedding", { messageId, embedding });
+}
+export async function searchChatHistory(workspaceRoot: string, query: string, embedding?: number[], limit = 12): Promise<Array<{ messageId: string; conversationId: string; role: string; content: string; score: number }>> {
+  if (isTauri() || isElectron()) return nativeInvoke("search_history", { workspaceRoot, query, embedding, limit });
+  const conversationIds = new Set(demoConversations.filter((conversation) => conversation.workspaceRoot === workspaceRoot).map((conversation) => conversation.id));
+  const needle = query.toLowerCase();
+  return [...demoMessages.values()].flat().filter((message) => conversationIds.has(message.conversationId) && message.content.toLowerCase().includes(needle)).slice(0, limit).map((message) => ({ messageId: message.id, conversationId: message.conversationId, role: message.role, content: message.content, score: 1 }));
+}
 export const getWorkspaceTrust = (root: string) => nativeInvoke<{ trusted: boolean }>("get_workspace_trust", { root });
 export const setWorkspaceTrust = (root: string, trusted: boolean) => nativeInvoke<void>("set_workspace_trust", { root, trusted });
 export type McpServer = { id: string; command: string; args: string[]; env: Record<string, string>; enabled: boolean };

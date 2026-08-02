@@ -15,9 +15,35 @@ export interface OpenFile {
   name: string;
   language: string;
   content: string;
-  savedContent: string;
+  savedContent: string | null;
   pinned?: boolean;
 }
+
+export type EditorGroupId = string;
+export type EditorSplitOrientation = "horizontal" | "vertical";
+
+export interface EditorTab {
+  id: string;
+  kind: "text";
+  resourcePath: string;
+  pinned: boolean;
+}
+
+export interface EditorGroup {
+  id: EditorGroupId;
+  tabs: EditorTab[];
+  activeTabId: string | null;
+}
+
+export type EditorLayoutNode =
+  | { kind: "group"; groupId: EditorGroupId }
+  | {
+      kind: "split";
+      id: string;
+      orientation: EditorSplitOrientation;
+      children: EditorLayoutNode[];
+      sizes: number[];
+    };
 
 export interface SearchHit {
   path: string;

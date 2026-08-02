@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Bot, Check, ChevronRight, Code2, Cpu, ExternalLink, Github, KeyRound, LoaderCircle, Plus, Search, Server, Settings2, ShieldCheck, Trash2, X } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { deleteProviderSecret, getWorkspaceTrust, hasProviderSecret, listMcpServers, listModels, openExternal, saveGithubSecret, saveMcpServers, saveProviderSecret, searchMcpRegistry, setWorkspaceTrust, type CommunityMcpServer, type McpServer } from "../lib/bridge";
 import { useAppStore } from "../store";
 
@@ -15,7 +16,7 @@ const sections = [
 ] as const;
 
 export function SettingsModal() {
-  const { settingsOpen, setSettingsOpen, provider, providerProfiles, editor, workbench, agent, updateProvider, saveProviderProfile, selectProviderProfile, removeProviderProfile, updateEditor, updateWorkbench, updateAgent, workspaceRoot } = useAppStore();
+  const { settingsOpen, setSettingsOpen, provider, providerProfiles, editor, workbench, agent, updateProvider, saveProviderProfile, selectProviderProfile, removeProviderProfile, updateEditor, updateWorkbench, updateAgent, workspaceRoot } = useAppStore(useShallow(({ settingsOpen, setSettingsOpen, provider, providerProfiles, editor, workbench, agent, updateProvider, saveProviderProfile, selectProviderProfile, removeProviderProfile, updateEditor, updateWorkbench, updateAgent, workspaceRoot }) => ({ settingsOpen, setSettingsOpen, provider, providerProfiles, editor, workbench, agent, updateProvider, saveProviderProfile, selectProviderProfile, removeProviderProfile, updateEditor, updateWorkbench, updateAgent, workspaceRoot })));
   const [section, setSection] = useState<Section>("models");
   const [models, setModels] = useState<string[]>([]);
   const [servers, setServers] = useState<McpServer[]>([]);

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-electron/
+extensions/openforge/out/
 vendor/code-oss/
 .openforge-tools/
 .vite/

@@ -1,4 +1,5 @@
 import { Bot, Boxes, Files, GitBranch, Github, Search, Settings } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "../store";
 import type { ActivityView } from "../types";
 
@@ -11,7 +12,7 @@ const items: Array<{ id: ActivityView; label: string; icon: typeof Files }> = [
 ];
 
 export function ActivityBar() {
-  const { activity, setActivity, setSettingsOpen, toggleAi } = useAppStore();
+  const { activity, setActivity, setSettingsOpen, toggleAi } = useAppStore(useShallow(({ activity, setActivity, setSettingsOpen, toggleAi }) => ({ activity, setActivity, setSettingsOpen, toggleAi })));
   return (
     <nav className="activitybar" aria-label="Primary">
       <div>

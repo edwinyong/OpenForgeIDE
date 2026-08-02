@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { FitAddon } from "@xterm/addon-fit";
 import { Maximize2, Minimize2, Plus, Trash2, X } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { closeTerminal, createTerminal, listenTerminal, terminalResize, terminalWrite } from "../lib/bridge";
 import { useAppStore } from "../store";
 
@@ -38,7 +39,7 @@ function TerminalView({ visible }: { visible: boolean }) {
 }
 
 export function BottomPanel() {
-  const { bottomView, setBottom, toggleBottom, bottomMaximized, toggleBottomMaximized } = useAppStore();
+  const { bottomView, setBottom, toggleBottom, bottomMaximized, toggleBottomMaximized } = useAppStore(useShallow(({ bottomView, setBottom, toggleBottom, bottomMaximized, toggleBottomMaximized }) => ({ bottomView, setBottom, toggleBottom, bottomMaximized, toggleBottomMaximized })));
   const [terminals, setTerminals] = useState([1]);
   const [activeTerminal, setActiveTerminal] = useState(1);
   const nextTerminal = useRef(2);

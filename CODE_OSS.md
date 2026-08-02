@@ -7,16 +7,25 @@ OpenForge is migrating its desktop workbench to the MIT-licensed Code-OSS source
 ```powershell
 npm run codeoss:preflight
 npm run codeoss:bootstrap
+npm run codeoss:prepare
 npm run codeoss:build
 npm run codeoss:smoke
+npm run codeoss:debuggers
+npm run codeoss:essentials
 npm run codeoss:dev
 ```
 
-The bootstrap pins the upstream version from `product/code-oss.version.json`, installs the exact Node version from Code-OSS `.nvmrc` into the repository when necessary, applies OpenForge product metadata, configures Open VSX, installs dependencies, and maps the repository to a temporary drive letter while building because the current path contains spaces. It does not replace the machine-wide Node installation.
+The bootstrap pins the upstream version from `product/code-oss.version.json`, installs the exact Node version from Code-OSS `.nvmrc` into the repository when necessary, builds and bundles the OpenForge extension and Rust sidecar, applies OpenForge product metadata, configures Open VSX, installs dependencies, and maps paths with spaces to a temporary drive letter while building. It does not replace the machine-wide Node installation.
 
-On this Windows host the bootstrap uses Visual Studio 2026 through Code-OSS's `vs2022_install` compatibility variable. The matching MSVC 14.51 x64/x86 Spectre libraries are required for native Electron modules. The upstream development-only Copilot extension is excluded from the source build; OpenForge AI is supplied by the retained Rust sidecar and the bundled OpenForge extension in the next migration phase.
+On Windows, install Visual Studio 2022 with Desktop development with C++ and the x64/x86 Spectre-mitigated libraries matching the selected MSVC v143 toolset. Native Electron modules intentionally fail instead of silently disabling Spectre mitigations when those libraries are absent. The upstream development-only Copilot extension is excluded; OpenForge AI is supplied by the bundled `openforge.openforge` extension and Rust sidecar.
 
-`codeoss:smoke` starts the compiled CLI and prints its version without opening a workspace. `codeoss:dev` removes an inherited `ELECTRON_RUN_AS_NODE` flag before launching the desktop runtime, which is required when OpenForge is started from another Electron-based development environment.
+Run `codeoss:prepare` after changing the OpenForge extension or sidecar. It compiles a clean extension output, builds the exact debug sidecar profile, and copies both into the pinned Code-OSS source tree.
+
+`codeoss:smoke` starts the compiled CLI directly and prints its version without opening a workspace; it fails when bootstrap artifacts are incomplete. `codeoss:dev` removes an inherited `ELECTRON_RUN_AS_NODE` flag before launching the desktop runtime, which is required when OpenForge is started from another Electron-based development environment.
+
+`codeoss:debuggers` installs Python/debugpy and CodeLLDB; JavaScript, TypeScript, Node, and browser debugging are already built in. `codeoss:essentials` installs the Open VSX views shown in the target workbench: GitLens, GitHub Pull Requests, and the last standalone Docker/Containers extension (`1.29.6`). These are optional user extensions, not forks of their code.
+
+OpenForge defaults to the classic File/Edit/Selection/View/Go/Run/Terminal/Help menu, top Activity Bar, visible secondary AI sidebar, and an always-visible terminal tab list. Code-OSS retains the native drag sashes, view movement, terminal split/group commands, and context-sensitive `F5` debug behavior.
 
 If HTTPS is inspected by an organization, obtain its CA certificate from the administrator and pass it explicitly without disabling TLS validation:
 

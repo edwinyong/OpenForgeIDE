@@ -1,15 +1,18 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statfsSync, writeFileSync, copyFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statfsSync, writeFileSync } from "node:fs";
 import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const actions = new Set(["Preflight", "Bootstrap", "Configure", "Build", "Smoke", "Debuggers", "ListExtensions", "Dev"]);
+const actions = new Set(["Preflight", "Bootstrap", "Prepare", "Configure", "Build", "Smoke", "Debuggers", "Essentials", "ListExtensions", "Dev"]);
 const action = process.argv[2] ?? "Preflight";
 if (!actions.has(action)) throw new Error(`Unknown action: ${action}`);
 const caIndex = process.argv.indexOf("--ca");
+if (caIndex >= 0 && !process.argv[caIndex + 1]) throw new Error("--ca requires a certificate path");
 const caFile = caIndex >= 0 ? resolve(process.argv[caIndex + 1]) : process.env.OPENFORGE_CA_FILE;
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceRoot = join(repoRoot, "vendor", "code-oss");
+const extensionSource = join(repoRoot, "extensions", "openforge");
+const extensionTarget = join(sourceRoot, "extensions", "openforge");
 const environment = { ...process.env };
 const userDataRoot = join(environment.APPDATA ?? join(environment.USERPROFILE ?? repoRoot, "AppData", "Roaming"), "OpenForge");
 const extensionsRoot = join(userDataRoot, "extensions");
@@ -112,8 +115,31 @@ function configureProduct() {
   console.log("Applied OpenForge product metadata and Open VSX gallery configuration.");
 }
 
+function prepareOpenForgeExtension(profile = "debug", buildSidecar = true) {
+  rmSync(join(extensionSource, "out"), { recursive: true, force: true });
+  runNpm(["run", "openforge-extension:compile"]);
+  if (buildSidecar) {
+    const args = [join(repoRoot, "scripts", "cargo.mjs"), "build", "--manifest-path", "src-tauri/Cargo.toml", "--bin", "openforge-sidecar", "--no-default-features"];
+    if (profile === "release") args.push("--release");
+    run(process.execPath, args);
+  }
+  const binary = process.platform === "win32" ? "openforge-sidecar.exe" : "openforge-sidecar";
+  const executable = join(repoRoot, "src-tauri", "target", profile, binary);
+  if (!existsSync(executable)) throw new Error(`OpenForge ${profile} sidecar is missing; run the matching prepare or build step first`);
+  if (!existsSync(join(extensionSource, "out", "extension.js"))) throw new Error("OpenForge extension compilation did not produce out/extension.js");
+  rmSync(extensionTarget, { recursive: true, force: true });
+  mkdirSync(extensionTarget, { recursive: true });
+  for (const name of ["package.json", "README.md", "resources", "out"]) cpSync(join(extensionSource, name), join(extensionTarget, name), { recursive: true });
+  copyFileSync(join(repoRoot, "LICENSE-APACHE"), join(extensionTarget, "LICENSE-APACHE"));
+  copyFileSync(join(repoRoot, "LICENSE-MIT"), join(extensionTarget, "LICENSE-MIT"));
+  const binaryRoot = join(extensionTarget, "resources", "bin", `${process.platform}-${process.arch}`);
+  mkdirSync(binaryRoot, { recursive: true });
+  copyFileSync(executable, join(binaryRoot, binary));
+  console.log(`Prepared bundled OpenForge extension with ${profile} sidecar.`);
+}
+
 function withBuildPath(callback) {
-  if (!repoRoot.includes(" ")) return callback(repoRoot);
+  if (process.platform !== "win32" || !repoRoot.includes(" ")) return callback(repoRoot);
   const drive = "O:";
   try {
     run("subst.exe", [drive, repoRoot]);
@@ -123,48 +149,84 @@ function withBuildPath(callback) {
   }
 }
 
-function extensionCli(root, args) {
+function prepareDevelopmentRuntime(root) {
+  const cwd = join(root, "vendor", "code-oss");
+  if (!existsSync(join(cwd, "node_modules", "vinyl-fs", "package.json"))) {
+    throw new Error("Code-OSS dependencies are incomplete. Run npm run codeoss:bootstrap; Windows native builds may require the MSVC v143 Spectre-mitigated libraries.");
+  }
+  run(process.execPath, ["build/lib/preLaunch.ts"], cwd);
+  const product = JSON.parse(readFileSync(join(cwd, "product.json"), "utf8"));
+  const executable = join(cwd, ".build", "electron", process.platform === "win32" ? `${product.nameShort}.exe` : product.applicationName);
+  if (!existsSync(executable)) throw new Error(`Code-OSS development executable is missing: ${executable}`);
+  return { cwd, executable };
+}
+
+function extensionCli(runtime, args) {
   mkdirSync(userDataRoot, { recursive: true });
   mkdirSync(extensionsRoot, { recursive: true });
-  const output = run("cmd.exe", ["/d", "/s", "/c", "scripts\\code-cli.bat", "--user-data-dir", userDataRoot, "--extensions-dir", extensionsRoot, ...args], join(root, "vendor", "code-oss"), true);
+  const output = execFileSync(runtime.executable, ["out/cli.js", runtime.cwd, "--disable-extension=vscode.vscode-api-tests", "--user-data-dir", userDataRoot, "--extensions-dir", extensionsRoot, ...args], {
+    cwd: runtime.cwd,
+    env: { ...environment, ELECTRON_RUN_AS_NODE: "1", NODE_ENV: "development", VSCODE_DEV: "1" },
+    encoding: "utf8",
+    stdio: "pipe"
+  });
   process.stdout.write(output);
   if (/Error while installing extensions|not iterable/i.test(output)) throw new Error("Code-OSS extension CLI reported an installation failure");
   return output;
+}
+
+function installExtensions(runtime, extensions) {
+  for (const extension of extensions) extensionCli(runtime, ["--install-extension", extension, "--force"]);
+  const installed = extensionCli(runtime, ["--list-extensions", "--show-versions"]).toLowerCase();
+  for (const extension of extensions) {
+    const id = extension.toLowerCase().split("@")[0];
+    if (!installed.includes(`${id}@`)) throw new Error(`${id} was not installed`);
+  }
 }
 
 preflight();
 if (action === "Bootstrap") {
   initializeSource();
   ensureNodeVersion();
+  prepareOpenForgeExtension("debug");
   configureProduct();
   withBuildPath((root) => runNpm(["install"], join(root, "vendor", "code-oss")));
+} else if (action === "Prepare") {
+  ensureNodeVersion();
+  prepareOpenForgeExtension("debug");
+  configureProduct();
 } else if (action === "Configure") {
   configureProduct();
 } else if (action === "Build") {
   ensureNodeVersion();
+  prepareOpenForgeExtension("release");
   configureProduct();
   withBuildPath((root) => runNpm(["run", "compile"], join(root, "vendor", "code-oss")));
 } else if (action === "Smoke") {
   ensureNodeVersion();
   configureProduct();
-  withBuildPath((root) => run("cmd.exe", ["/d", "/s", "/c", "scripts\\code-cli.bat", "--version"], join(root, "vendor", "code-oss")));
+  withBuildPath((root) => extensionCli(prepareDevelopmentRuntime(root), ["--version"]));
 } else if (action === "Debuggers") {
   ensureNodeVersion();
   configureProduct();
   withBuildPath((root) => {
-    extensionCli(root, ["--install-extension", "ms-python.python", "--force"]);
-    extensionCli(root, ["--install-extension", "ms-python.debugpy", "--force"]);
-    const installed = extensionCli(root, ["--list-extensions", "--show-versions"]);
-    for (const id of ["ms-python.python@", "ms-python.debugpy@"]) {
-      if (!installed.toLowerCase().includes(id)) throw new Error(`${id.slice(0, -1)} was not installed`);
-    }
+    const runtime = prepareDevelopmentRuntime(root);
+    installExtensions(runtime, ["ms-python.python", "ms-python.debugpy", "vadimcn.vscode-lldb"]);
+  });
+} else if (action === "Essentials") {
+  ensureNodeVersion();
+  configureProduct();
+  withBuildPath((root) => {
+    const runtime = prepareDevelopmentRuntime(root);
+    installExtensions(runtime, ["eamodio.gitlens", "GitHub.vscode-pull-request-github", "ms-azuretools.vscode-docker@1.29.6"]);
   });
 } else if (action === "ListExtensions") {
   ensureNodeVersion();
   configureProduct();
-  withBuildPath((root) => extensionCli(root, ["--list-extensions", "--show-versions"]));
+  withBuildPath((root) => extensionCli(prepareDevelopmentRuntime(root), ["--list-extensions", "--show-versions"]));
 } else if (action === "Dev") {
   ensureNodeVersion();
+  prepareOpenForgeExtension("debug");
   configureProduct();
   delete environment.ELECTRON_RUN_AS_NODE;
   environment.NODE_ENV = "development";
@@ -174,8 +236,7 @@ if (action === "Bootstrap") {
   mkdirSync(userDataRoot, { recursive: true });
   mkdirSync(extensionsRoot, { recursive: true });
   withBuildPath((root) => {
-    const cwd = join(root, "vendor", "code-oss");
-    run(process.execPath, ["build/lib/preLaunch.ts"], cwd);
-    run(join(cwd, ".build", "electron", "OpenForge.exe"), [root, "--user-data-dir", userDataRoot, "--extensions-dir", extensionsRoot, "--disable-extension=vscode.vscode-api-tests"], cwd);
+    const runtime = prepareDevelopmentRuntime(root);
+    run(runtime.executable, [root, "--user-data-dir", userDataRoot, "--extensions-dir", extensionsRoot, "--disable-extension=vscode.vscode-api-tests"], runtime.cwd);
   });
 }

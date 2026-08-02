@@ -54,6 +54,7 @@ pub fn rebuild_index(root: String) -> Result<IndexStats, String> {
         let meta = match entry.metadata() { Ok(v) => v, Err(_) => { stats.skipped += 1; continue; } };
         if meta.len() > MAX_INDEX_FILE { stats.skipped += 1; continue; }
         let rel = path.strip_prefix(&root).unwrap_or(path).to_string_lossy().replace('\\', "/");
+        if is_sensitive_context_path(&rel) { stats.skipped += 1; continue; }
         seen.insert(rel.clone());
         stats.files += 1;
         let modified = meta.modified().ok().and_then(|v| v.duration_since(std::time::UNIX_EPOCH).ok()).map(|v| v.as_millis() as i64).unwrap_or(0);
@@ -82,6 +83,16 @@ pub fn rebuild_index(root: String) -> Result<IndexStats, String> {
     }
     tx.commit().map_err(|e| e.to_string())?;
     Ok(stats)
+}
+
+fn is_sensitive_context_path(relative: &str) -> bool {
+    let normalized = relative.replace('\\', "/").to_lowercase();
+    let parts = normalized.split('/').collect::<Vec<_>>();
+    if parts.iter().any(|part| matches!(*part, ".git" | ".openforge" | ".ssh" | ".aws")) { return true; }
+    let name = parts.last().copied().unwrap_or_default();
+    name == ".env" || name.starts_with(".env.") || matches!(name, ".npmrc" | ".pypirc" | ".netrc" | "_netrc" | ".git-credentials" | "credentials" | "credentials.json" | "credentials.toml" | "secrets.json" | "secrets.yaml" | "secrets.yml" | "secrets.toml") ||
+        (name.starts_with("client_secret") && name.ends_with(".json")) ||
+        name.starts_with("id_rsa") || name.starts_with("id_ed25519") || [".pem", ".key", ".p12", ".pfx", ".jks", ".keystore"].iter().any(|suffix| name.ends_with(suffix))
 }
 
 #[cfg_attr(feature = "tauri-app", tauri::command)]

@@ -1,0 +1,256 @@
+{
+  "name": "openforge",
+  "displayName": "OpenForge",
+  "description": "Local-first AI tools for OpenForge IDE.",
+  "version": "0.1.0",
+  "publisher": "openforge",
+  "license": "MIT OR Apache-2.0",
+  "engines": {
+    "vscode": "^1.124.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "restrictedConfigurations": [
+        "openforge.sidecar.path",
+        "openforge.provider.id",
+        "openforge.provider.baseUrl",
+        "openforge.provider.localOnly"
+      ]
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "openforge",
+          "title": "OpenForge",
+          "icon": "resources/openforge.svg"
+        }
+      ]
+    },
+    "views": {
+      "openforge": [
+        {
+          "type": "webview",
+          "id": "openforge.chat",
+          "name": "OpenForge AI"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "openforge.chat",
+        "contents": "Open the OpenForge view to work with your local model.\n[Open OpenForge](command:openforge.chat.focus)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "openforge.chat.new",
+        "title": "New chat",
+        "category": "OpenForge",
+        "icon": "$(add)"
+      },
+      {
+        "command": "openforge.chat.addSymbol",
+        "title": "Add Symbol to Current Chat",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.chat.addSymbolNew",
+        "title": "Add Symbol to New Chat",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.chat.addSelection",
+        "title": "Add Selection to Chat",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.chat.explain",
+        "title": "Explain with OpenForge",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.chat.fix",
+        "title": "Fix with OpenForge",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.chat.refactor",
+        "title": "Refactor with OpenForge",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.sidecar.status",
+        "title": "Show sidecar status",
+        "category": "OpenForge",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "openforge.sidecar.restart",
+        "title": "Restart sidecar",
+        "category": "OpenForge",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "openforge.sidecar.logs",
+        "title": "Show sidecar logs",
+        "category": "OpenForge",
+        "icon": "$(output)"
+      },
+      {
+        "command": "openforge.provider.setSecret",
+        "title": "Set provider API key",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.provider.clearSecret",
+        "title": "Clear provider API key",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.provider.selectModel",
+        "title": "Select model",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.index.rebuild",
+        "title": "Rebuild workspace index",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.mcp.showServers",
+        "title": "Show MCP servers",
+        "category": "OpenForge"
+      },
+      {
+        "command": "openforge.checkpoints.show",
+        "title": "Show checkpoints",
+        "category": "OpenForge"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "openforge.chat.addSymbol",
+          "when": "editorTextFocus && resourceScheme == file",
+          "group": "openforge@1"
+        },
+        {
+          "command": "openforge.chat.addSymbolNew",
+          "when": "editorTextFocus && resourceScheme == file",
+          "group": "openforge@2"
+        },
+        {
+          "command": "openforge.chat.addSelection",
+          "when": "editorTextFocus && resourceScheme == file",
+          "group": "openforge@3"
+        },
+        {
+          "command": "openforge.chat.explain",
+          "when": "editorTextFocus && resourceScheme == file",
+          "group": "openforge@4"
+        },
+        {
+          "command": "openforge.chat.fix",
+          "when": "editorTextFocus && resourceScheme == file",
+          "group": "openforge@5"
+        },
+        {
+          "command": "openforge.chat.refactor",
+          "when": "editorTextFocus && resourceScheme == file",
+          "group": "openforge@6"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "openforge.chat.new",
+          "when": "view == openforge.chat",
+          "group": "navigation@1"
+        },
+        {
+          "command": "openforge.sidecar.restart",
+          "when": "view == openforge.chat",
+          "group": "navigation@2"
+        },
+        {
+          "command": "openforge.sidecar.logs",
+          "when": "view == openforge.chat",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "OpenForge",
+      "properties": {
+        "openforge.sidecar.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional absolute path to an OpenForge sidecar binary. Leave empty to use the bundled binary."
+        },
+        "openforge.provider.id": {
+          "type": "string",
+          "default": "local-openai-compatible",
+          "scope": "machine",
+          "description": "Credential profile used by the configured model provider."
+        },
+        "openforge.provider.baseUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:11434/v1",
+          "scope": "machine",
+          "description": "OpenAI-compatible API base URL."
+        },
+        "openforge.provider.model": {
+          "type": "string",
+          "default": "qwen2.5-coder:7b",
+          "description": "Model used for OpenForge chat."
+        },
+        "openforge.provider.localOnly": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Reject non-loopback provider URLs."
+        },
+        "openforge.provider.temperature": {
+          "type": "number",
+          "default": 0.2,
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Sampling temperature for chat requests."
+        },
+        "openforge.provider.maxTokens": {
+          "type": "integer",
+          "default": 8192,
+          "minimum": 256,
+          "maximum": 131072,
+          "description": "Maximum response tokens requested from the provider."
+        },
+        "openforge.chat.includeActiveEditor": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include the selected text, or a bounded snapshot of the active file, as chat context in trusted workspaces."
+        },
+        "openforge.agent.maxIterations": {
+          "type": "integer",
+          "default": 16,
+          "minimum": 1,
+          "maximum": 16,
+          "description": "Maximum iterative workspace inspection steps per agent request."
+        }
+      }
+    }
+  }
+}

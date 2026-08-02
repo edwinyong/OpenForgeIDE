@@ -65,7 +65,7 @@ fn directory_children(root: &Path, path: &Path) -> Result<Vec<FileNode>, String>
 }
 
 fn ignored_directory_name(name: &str) -> bool {
-    matches!(name, ".git" | ".next" | ".cache" | ".venv" | "node_modules" | "target" | "dist" | "build" | "out" | "venv")
+    matches!(name, ".git" | ".openforge" | ".next" | ".cache" | ".venv" | "node_modules" | "target" | "dist" | "build" | "out" | "venv")
 }
 
 #[cfg(test)]

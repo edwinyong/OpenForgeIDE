@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Bot, File, FolderOpen, GitBranch, Save, Search, Settings, Terminal } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { chooseWorkspace, findFiles, openWorkspace, type FileSearchHit } from "../lib/bridge";
 import { useAppStore } from "../store";
 
 export function CommandPalette() {
-  const { commandOpen, setCommandOpen, setWorkspace, workspaceRoot, openFile, setSettingsOpen, setBottom, setAiMode, setActivity, aiOpen, toggleAi, saveAll } = useAppStore();
+  const { commandOpen, setCommandOpen, setWorkspace, workspaceRoot, openFile, setSettingsOpen, setBottom, setAiMode, setActivity, aiOpen, toggleAi, saveAll } = useAppStore(useShallow(({ commandOpen, setCommandOpen, setWorkspace, workspaceRoot, openFile, setSettingsOpen, setBottom, setAiMode, setActivity, aiOpen, toggleAi, saveAll }) => ({ commandOpen, setCommandOpen, setWorkspace, workspaceRoot, openFile, setSettingsOpen, setBottom, setAiMode, setActivity, aiOpen, toggleAi, saveAll })));
   const [query, setQuery] = useState("");
   const [files, setFiles] = useState<FileSearchHit[]>([]);
   useEffect(() => { if (!commandOpen) setQuery(""); }, [commandOpen]);
@@ -19,7 +20,7 @@ export function CommandPalette() {
     return () => clearTimeout(timer);
   }, [commandOpen, query, workspaceRoot]);
   if (!commandOpen) return null;
-  const openFolder = async () => { const root = await chooseWorkspace(); if (!root) return; const tree = await openWorkspace(root); setWorkspace(root, tree); setCommandOpen(false); };
+  const openFolder = async () => { const root = await chooseWorkspace(); if (!root) return; const tree = await openWorkspace(root); if (setWorkspace(root, tree)) setCommandOpen(false); };
   const commands = [
     { label: "Open Folder…", icon: FolderOpen, run: openFolder },
     { label: "New AI Agent", icon: Bot, run: () => { setAiMode("agent"); if (!aiOpen) toggleAi(); setCommandOpen(false); } },

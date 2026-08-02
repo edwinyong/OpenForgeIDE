@@ -3,89 +3,43 @@
 ## Process model
 
 ```text
-React + Monaco + xterm.js webview
-             │
-          Tauri IPC
-             │
-Rust application core
-├── guarded workspace filesystem
-├── ignore-aware repository search
-├── Git adapter
-├── PTY process manager
-├── model-provider adapter
-├── credential-vault adapter
-└── future: LSP, DAP, indexer, MCP, agent, patch engine
+Code-OSS workbench
+  |-- native editor groups, tabs, terminal, Git, debug, tasks, settings
+  |-- VS Code extension host
+        |-- bundled openforge.openforge extension
+              |-- Secondary Side Bar AI view and typed commands
+              |-- workspace-trust and multi-root routing
+              `-- private newline-delimited JSON-RPC over stdio
+                    `-- Rust openforge-sidecar
+                          |-- provider HTTP and credential vault
+                          |-- guarded workspace/index/checkpoint operations
+                          `-- MCP and agent services
 ```
 
-## Design rules
+The React, Monaco, xterm.js, and Electron shell remains a development preview while OpenForge-specific workflows migrate into the bundled extension. It is not a second production IDE implementation.
 
-1. The webview never receives unrestricted filesystem or shell access.
-2. Every path-bearing command canonicalizes the workspace root and validates containment.
-3. Model requests are made by Rust so saved provider credentials are not exposed to ordinary frontend code.
-4. Autonomous writes and commands must be represented as structured operations and reviewed before execution.
-5. Editor state is independent from visible editor groups so split editors can share one document model.
-6. Provider capabilities must be explicit; model-name guessing is only a fallback.
+## Ownership
 
-## Next implementation modules
+- Code-OSS owns standard IDE behavior. OpenForge does not reimplement tabs, split groups, keybindings, the terminal, Git, debugging, tasks, settings, themes, or the extension host.
+- The OpenForge extension owns AI UI, provider selection, model context, explicit commands, and presentation of sidecar state.
+- The Rust sidecar owns secrets, model network requests, repository indexing, checkpoints, MCP processes, and native operations.
+- The webview can send only its small message schema. It cannot call arbitrary sidecar methods or choose a filesystem root.
 
-### `forge-lsp`
+## Trust rules
 
-- JSON-RPC process transport
-- initialize/shutdown lifecycle
-- document synchronization
-- Monaco adapters for completion, hover, definitions, references, rename, symbols, semantic tokens, diagnostics, formatting, and code actions
+1. Workspace roots come from the VS Code workspace API, never webview input.
+2. File context is included only for trusted local workspaces and is labeled as untrusted model data.
+3. Provider endpoint and credential-profile settings are machine-scoped; secrets stay in the operating-system credential vault.
+4. Remote providers require HTTPS. Local-only mode accepts loopback HTTP endpoints.
+5. Sidecar startup is generation-guarded, handshake-versioned, bounded, and terminated on failure or extension disposal.
+6. Write, terminal, Git, checkpoint restore, extension install, and MCP execution methods must remain behind typed commands with review or approval gates. Native AI writes are re-read, hash-guarded, explicitly approved, and checkpointed.
 
-### `forge-indexer`
+## Remaining migration work
 
-- ignore hierarchy
-- Tree-sitter language registry
-- symbol-aware chunks
-- SQLite FTS5 metadata
-- embedding provider interface
-- incremental hash-based updates
-- hybrid lexical/semantic retrieval
+- Stream model responses and persist native chat history.
+- Add VS Code diff-editor review before applying AI writes or restoring checkpoints.
+- Add explicitly approved task/test tools and report real exit status in the activity trace.
+- Add MCP configuration and per-server permission UI.
+- Package signed platform builds with update metadata, an SBOM, and reproducibility checks.
 
-### `forge-agent`
-
-- Ask, Edit, Agent, and Plan state machines
-- structured tool schemas
-- permission classes
-- bounded loops, cancellation, timeouts, and audit trail
-- context budget allocator
-
-### `forge-patch`
-
-- expected-content hash
-- unified patch parser
-- in-memory validation
-- atomic multi-file commit
-- checkpoint and restore
-- format, diagnostics, and test validation
-
-### `forge-mcp`
-
-- stdio and streamable HTTP transports
-- capability negotiation
-- tools, resources, and prompts
-- server-scoped permissions
-- executable origin and environment review
-
-### `forge-extensions`
-
-- declarative extension manifest
-- language server, theme, snippet, command, MCP, and agent-tool contributions
-- capability-based permissions
-- WASM extension runtime
-- later: limited VS Code web extension bridge
-
-## Suggested milestone order
-
-1. Harden workspace/file operations and add file watcher.
-2. Add LSP for Rust, TypeScript, and Python.
-3. Add streaming OpenAI-compatible requests and cancellation.
-4. Implement structured inline edit with Monaco diff review.
-5. Add agent tools, approval flow, and checkpoints.
-6. Add syntax-aware codebase index and retrieval.
-7. Add MCP.
-8. Add DAP and extension packages.
-9. Add release signing, update channels, SBOM, and reproducibility.
+See [CODE_OSS.md](CODE_OSS.md) for the pinned workbench build flow.

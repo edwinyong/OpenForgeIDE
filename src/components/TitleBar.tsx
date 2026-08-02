@@ -1,9 +1,10 @@
 import { Bot, Command, Minus, PanelLeft, PanelRight, Search, Square, X } from "lucide-react";
+import { useShallow } from "zustand/react/shallow";
 import { useAppStore } from "../store";
 import { windowAction } from "../lib/bridge";
 
 export function TitleBar() {
-  const { workspaceRoot, toggleSidebar, toggleAi, setCommandOpen } = useAppStore();
+  const { workspaceRoot, toggleSidebar, toggleAi, setCommandOpen } = useAppStore(useShallow(({ workspaceRoot, toggleSidebar, toggleAi, setCommandOpen }) => ({ workspaceRoot, toggleSidebar, toggleAi, setCommandOpen })));
   const title = workspaceRoot.split(/[\\/]/).pop() || "OpenForge";
   return (
     <header className="titlebar" data-tauri-drag-region onDoubleClick={() => void windowAction("maximize")}>

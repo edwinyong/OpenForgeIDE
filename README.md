@@ -1,24 +1,24 @@
 # OpenForge IDE
 
-OpenForge is an original, local-first AI coding workbench inspired by modern AI IDE workflows. Its primary desktop shell uses **Electron**, with a **Rust sidecar**, **React**, **Monaco Editor**, and **xterm.js**. It does not require an OpenForge account or hosted backend.
+OpenForge is an original, local-first AI coding workbench built on pinned **Code-OSS**, with a bundled OpenForge extension and **Rust sidecar**. Code-OSS supplies the proven editor workbench; the sidecar keeps model requests, credentials, indexing, and trusted native operations outside webviews. It does not require an OpenForge account or hosted backend.
 
 > This repository is an independent implementation. It is not affiliated with or endorsed by Cursor, Microsoft, OpenAI, Anthropic, Google, Ollama, or LM Studio.
 
-## Included in this source release
+## Code-OSS workbench
 
-- Responsive desktop workbench with activity bar, explorer, search, source control, editor tabs, bottom panel, status bar, command palette, settings, and AI side panel.
-- Monaco editor with multi-file tabs, dirty state, save shortcuts, language detection, minimap, sticky scroll, bracket guides, and responsive layout.
-- Native Rust commands for guarded workspace browsing, UTF-8 file reads, atomic writes, ignore-aware text search, Git status, and Git diff.
-- Sandboxed Electron renderer with a narrow context-isolated preload API.
-- Newline-delimited JSON-RPC bridge to a headless Rust sidecar.
-- Native PTY terminal using `portable-pty`, streamed to xterm.js through sidecar events.
-- Git status, branches, checkout, stage, commit, pull, and push through Rust.
-- GitHub pull request, issue, and Actions views using a credential-vault token.
-- OpenAI-compatible local/custom model support through the Rust core.
-- OS credential-vault storage for API keys through the Rust `keyring` crate.
-- Ollama-compatible default endpoint: `http://127.0.0.1:11434/v1`.
-- Browser demo fallback with a built-in mock workspace and mock AI response.
-- Responsive breakpoints, GitHub CI, security policy, architecture notes, and dual-license files.
+- Native Code-OSS editor groups, split layouts, terminal, Git, debugging, tasks, settings, keyboard commands, themes, and Open VSX extensions.
+- Scrollable single-row editor tabs with keyboard navigation and `workbench.editor.wrapTabs: false` by default.
+- A bundled OpenForge secondary-sidebar view with Ask, Edit, Agent, and Plan modes, observable activity steps, iterative workspace search/read/reference tools, provider/model commands, MCP discovery, and checkpointed edits.
+- Language-aware editor context menus for definition/reference/refactor actions from Code-OSS plus **Add Symbol**, **Add Selection**, **Explain**, **Fix**, and **Refactor with OpenForge** actions.
+- A classic menu bar, top activity strip, independently toggleable and resizable primary/secondary sidebars, and terminal groups/tabs shown beside the terminal.
+- A typed extension-host bridge to a lifecycle-managed Rust sidecar; no raw native RPC is exposed to the webview.
+- OS credential-vault storage, local-only endpoint enforcement, workspace-trust checks, and active-folder routing for multi-root workspaces.
+
+See [CODE_OSS.md](CODE_OSS.md) for Windows prerequisites and build commands.
+
+`npm start` launches the native Code-OSS workbench. Use `Ctrl+B` for the primary sidebar, `Ctrl+Alt+B` for the OpenForge secondary sidebar, `Ctrl+J` for the panel, and `F5` for Code-OSS's context-sensitive debugger.
+
+## Legacy workbench preview
 
 ## Run the browser preview
 
@@ -27,7 +27,7 @@ npm install
 npm run dev
 ```
 
-The browser preview uses mock native services but renders the full responsive workbench.
+The browser preview uses mock native services and local Monaco workers. It remains available while the remaining OpenForge AI workflows move into the native Code-OSS extension.
 
 ## Run the desktop app
 
@@ -70,16 +70,7 @@ Enter any OpenAI-compatible `/v1` base URL, model name, and optional key. The ke
 
 ## Current implementation boundary
 
-This repository is a substantial vertical slice, not a claim of complete VS Code or Cursor parity. The following production-scale systems are intentionally represented by interfaces and architecture, but need continued engineering:
-
-- Full LSP client and managed language-server catalogue
-- DAP debugging
-- Multi-file structured agent tool loop and patch checkpoint engine
-- Tree-sitter and embedding index
-- MCP transport and permission UI
-- Extension host and Open VSX compatibility
-- Streaming provider adapters and provider-specific tool protocols
-- Signed installers, updater channels, SBOM, notarization, and reproducible releases
+Code-OSS provides the open-source VS Code workbench feature set, but OpenForge does not claim Microsoft-proprietary VS Code services or exact Cursor parity. The native AI agent inventories and indexes the safe text workspace, iteratively reads relevant implementations and language-service references, then requires modal approval before checkpointed writes. Native diff preview/restore UI, persistent cross-session chat history, streaming responses, test-command tools, signed installers, updater channels, an SBOM, notarization, and reproducible releases remain release work.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the implementation roadmap.
 

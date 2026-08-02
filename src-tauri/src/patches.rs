@@ -82,6 +82,7 @@ pub fn apply_workspace_changes(root: String, changes: Vec<WorkspaceChange>) -> R
         let (kind, hash) = file_state(&path)?;
         let expected = match &change { WorkspaceChange::Write { expected_hash, .. } | WorkspaceChange::Delete { expected_hash, .. } => expected_hash, WorkspaceChange::Mkdir { .. } => &None };
         if let Some(expected) = expected { if hash.as_ref() != Some(expected) { return Err(format!("{normalized} changed since the model read it")); } }
+        else if kind == "file" && !matches!(&change, WorkspaceChange::Mkdir { .. }) { return Err(format!("{normalized} requires an expected hash")); }
         match &change {
             WorkspaceChange::Write { .. } if kind == "directory" => return Err(format!("{normalized} is a directory")),
             WorkspaceChange::Delete { .. } if kind == "missing" => return Err(format!("{normalized} does not exist")),
@@ -177,7 +178,8 @@ mod tests {
         assert!(!root.join("docs/new.md").exists());
         assert!(!root.join("docs").exists());
 
-        let result = apply_workspace_changes(root_text.clone(), vec![WorkspaceChange::Write { path: "existing.txt".into(), expected_hash: None, content: "ai".into() }]).unwrap();
+        assert!(apply_workspace_changes(root_text.clone(), vec![WorkspaceChange::Write { path: "existing.txt".into(), expected_hash: None, content: "ai".into() }]).unwrap_err().contains("requires an expected hash"));
+        let result = apply_workspace_changes(root_text.clone(), vec![WorkspaceChange::Write { path: "existing.txt".into(), expected_hash: Some(content_hash("before")), content: "ai".into() }]).unwrap();
         fs::write(root.join("existing.txt"), "user").unwrap();
         assert!(restore_checkpoint(root_text.clone(), result.checkpoint_id).unwrap_err().contains("changed after"));
         fs::remove_dir_all(root).unwrap();
